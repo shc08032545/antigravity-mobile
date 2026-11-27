@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AntigravityMobile" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/ag_primary</item>
+        <item name="colorOnPrimary">@color/ag_on_primary</item>
+        <item name="colorSecondary">@color/ag_accent_teal</item>
+        <item name="android:windowBackground">@color/ag_surface_dark</item>
+        <item name="android:statusBarColor">@color/ag_surface_dark</item>
+        <item name="android:navigationBarColor">@color/ag_surface_dark</item>
+    </style>
+
+    <style name="Theme.AntigravityMobile.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ag_surface_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.AntigravityMobile</item>
+    </style>
+</resources>

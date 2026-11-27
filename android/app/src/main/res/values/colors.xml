@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ag_surface_dark">#0E0F12</color>
+    <color name="ag_surface_card">#16181F</color>
+    <color name="ag_primary">#E89A3C</color>
+    <color name="ag_on_primary">#14110D</color>
+    <color name="ag_accent_teal">#38B2AC</color>
+    <color name="custom_tab_toolbar_dark">#0E0F12</color>
+    <color name="custom_tab_nav_dark">#0E0F12</color>
+</resources>
