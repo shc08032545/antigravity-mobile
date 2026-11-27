@@ -1,24 +1,16 @@
 package com.antigravity.mobile
 
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Color
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
-import android.os.Message
 import android.view.View
-import android.webkit.CookieManager
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.ProgressBar
-import androidx.activity.OnBackPressedCallback
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsClient
@@ -30,25 +22,41 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.materialswitch.MaterialSwitch
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val START_URL = "https://shc08032545.github.io/antigravity-mobile/"
-        private const val OFFLINE_FALLBACK_URL = "file:///android_asset/www/index.html"
-        private const val ANTIGRAVITY_WEB_URL = "https://antigravity.google.com/"
-        private const val IN_APP_HOST = "shc08032545.github.io"
+        const val ANTIGRAVITY_URL = "https://antigravity.google.com/"
+        const val STUDIO_PWA_URL = "https://shc08032545.github.io/antigravity-mobile/"
+        private const val PREFS_NAME = "antigravity_mobile_prefs"
+        private const val KEY_AUTO_LAUNCH = "auto_launch"
+        private const val STATE_AUTO_LAUNCHED = "state_auto_launched"
+
+        private val PREFERRED_BROWSERS = listOf(
+            "com.android.chrome",
+            "com.chrome.beta",
+            "com.chrome.dev",
+            "com.chrome.canary",
+            "com.brave.browser",
+            "com.microsoft.emmx",
+            "com.sec.android.app.sbrowser",
+            "org.mozilla.firefox",
+        )
     }
 
-    private lateinit var webView: WebView
-    private lateinit var progressBar: ProgressBar
-    private var loadedFallback = false
+    private var activeUrl: String = ANTIGRAVITY_URL
+    private var hasAutoLaunched = false
 
     private var customTabsSession: CustomTabsSession? = null
     private var customTabsConnection: CustomTabsServiceConnection? = null
     private var customTabsBound = false
+    private var preferredBrowserPkg: String? = null
 
-    @SuppressLint("SetJavaScriptEnabled")
+    private lateinit var tvStatus: TextView
+    private lateinit var tvTargetUrl: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -56,192 +64,164 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
 
-        val root = findViewById<View>(R.id.root_container)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        val root = findViewById<View>(R.id.root_scroll)
+        val container = findViewById<View>(R.id.main_container)
+        val initialTop = container.paddingTop
+        val initialBottom = container.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            container.setPadding(
+                container.paddingLeft,
+                initialTop + bars.top,
+                container.paddingRight,
+                initialBottom + bars.bottom
+            )
             insets
         }
 
-        webView = findViewById(R.id.web_view)
-        progressBar = findViewById(R.id.progress_bar)
+        tvStatus = findViewById(R.id.tv_status)
+        tvTargetUrl = findViewById(R.id.tv_target_url)
 
-        configureWebView()
-        warmupCustomTabs()
+        activeUrl = extractSafeAntigravityUrl(intent)
+        hasAutoLaunched = savedInstanceState?.getBoolean(STATE_AUTO_LAUNCHED, false) ?: false
+        preferredBrowserPkg = CustomTabsClient.getPackageName(this, PREFERRED_BROWSERS, true)
 
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
-                    webView.goBack()
-                } else {
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                }
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val autoLaunchSwitch = findViewById<MaterialSwitch>(R.id.switch_auto_launch)
+        val autoLaunchEnabled = prefs.getBoolean(KEY_AUTO_LAUNCH, true)
+        autoLaunchSwitch.isChecked = autoLaunchEnabled
+        autoLaunchSwitch.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(KEY_AUTO_LAUNCH, isChecked).apply()
+        }
+
+        findViewById<MaterialButton>(R.id.btn_open_antigravity).setOnClickListener {
+            launchCustomTab(activeUrl)
+        }
+
+        findViewById<MaterialButton>(R.id.btn_open_webview).setOnClickListener {
+            startActivity(
+                Intent(this, WebViewActivity::class.java).putExtra(WebViewActivity.EXTRA_URL, activeUrl)
+            )
+        }
+
+        findViewById<MaterialButton>(R.id.btn_open_chrome).setOnClickListener {
+            openInBrowser(activeUrl)
+        }
+
+        findViewById<MaterialButton>(R.id.btn_open_studio).setOnClickListener {
+            startActivity(
+                Intent(this, WebViewActivity::class.java).putExtra(WebViewActivity.EXTRA_URL, STUDIO_PWA_URL)
+            )
+        }
+
+        warmupCustomTabs(activeUrl)
+        refreshUi()
+
+        val isDeepLink = intent?.action == Intent.ACTION_VIEW && intent.data != null
+        if (isDeepLink || (savedInstanceState == null && autoLaunchEnabled && !hasAutoLaunched && isOnline())) {
+            hasAutoLaunched = true
+            launchCustomTab(activeUrl)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        activeUrl = extractSafeAntigravityUrl(intent)
+        refreshUi()
+        if (intent.action == Intent.ACTION_VIEW) {
+            launchCustomTab(activeUrl)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshUi()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_AUTO_LAUNCHED, hasAutoLaunched)
+    }
+
+    override fun onDestroy() {
+        if (customTabsBound && customTabsConnection != null) {
+            try {
+                unbindService(customTabsConnection!!)
+            } catch (_: IllegalArgumentException) {
+                // Already unbound.
             }
-        })
+            customTabsBound = false
+        }
+        super.onDestroy()
+    }
 
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState)
+    private fun refreshUi() {
+        tvTargetUrl.text = activeUrl
+        if (isOnline()) {
+            val label = if (preferredBrowserPkg != null) {
+                "● ออนไลน์ • พร้อมเปิดผ่าน Chrome Custom Tab"
+            } else {
+                "● ออนไลน์ • พร้อมเปิดผ่านเบราว์เซอร์"
+            }
+            tvStatus.text = label
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.ag_accent_teal))
         } else {
-            webView.loadUrl(START_URL)
+            tvStatus.text = "● ไม่มีอินเทอร์เน็ต • กรุณาตรวจสอบการเชื่อมต่อ"
+            tvStatus.setTextColor(ContextCompat.getColor(this, R.color.ag_primary))
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun configureWebView() {
-        webView.setBackgroundColor(Color.parseColor("#0E0F12"))
-        webView.overScrollMode = View.OVER_SCROLL_NEVER
-
-        val settings = webView.settings
-        settings.javaScriptEnabled = true
-        settings.domStorageEnabled = true
-        settings.databaseEnabled = true
-        settings.cacheMode = WebSettings.LOAD_DEFAULT
-        settings.allowFileAccess = true
-        settings.useWideViewPort = true
-        settings.loadWithOverviewMode = true
-        settings.setSupportMultipleWindows(true)
-        settings.javaScriptCanOpenWindowsAutomatically = true
-        settings.mediaPlaybackRequiresUserGesture = false
-
-        CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                if (newProgress in 1..99) {
-                    progressBar.visibility = View.VISIBLE
-                    progressBar.progress = newProgress
-                } else {
-                    progressBar.visibility = View.GONE
-                }
-            }
-
-            override fun onCreateWindow(
-                view: WebView?,
-                isDialog: Boolean,
-                isUserGesture: Boolean,
-                resultMsg: Message?
-            ): Boolean {
-                // Capture target="_blank" or window.open() URLs via a lightweight temp WebView
-                val tempWebView = WebView(this@MainActivity)
-                tempWebView.webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        v: WebView?,
-                        request: WebResourceRequest?
-                    ): Boolean {
-                        val url = request?.url?.toString()
-                        if (!url.isNullOrBlank()) {
-                            handleUrl(url)
-                        }
-                        tempWebView.destroy()
-                        return true
-                    }
-                }
-                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-                transport.webView = tempWebView
-                resultMsg.sendToTarget()
-                return true
-            }
+    private fun launchCustomTab(url: String) {
+        if (!isOnline()) {
+            refreshUi()
+            Toast.makeText(this, "ไม่มีอินเทอร์เน็ต กรุณาลองใหม่อีกครั้ง", Toast.LENGTH_SHORT).show()
+            return
         }
 
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
-                view: WebView?,
-                request: WebResourceRequest?
-            ): Boolean {
-                val url = request?.url?.toString() ?: return false
-                return handleUrl(url)
-            }
-
-            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                super.onPageStarted(view, url, favicon)
-                progressBar.visibility = View.VISIBLE
-            }
-
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                progressBar.visibility = View.GONE
-            }
-
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                super.onReceivedError(view, request, error)
-                if (request?.isForMainFrame == true && !loadedFallback) {
-                    loadedFallback = true
-                    webView.loadUrl(OFFLINE_FALLBACK_URL)
-                }
-            }
-        }
-    }
-
-    /**
-     * Routes internal GitHub Pages URLs inside the WebView, Telegram links to the native
-     * Telegram app, and external HTTPS sites (like antigravity.google.com, Drive, GitHub)
-     * to Chrome Custom Tabs so Google OAuth & passkeys work seamlessly.
-     */
-    private fun handleUrl(url: String): Boolean {
         val uri = Uri.parse(url)
-        val scheme = uri.scheme?.lowercase().orEmpty()
-        val host = uri.host?.lowercase().orEmpty()
-
-        // Keep bundled offline assets and our GitHub Pages apps inside the WebView.
-        if (scheme == "file" || host == IN_APP_HOST) {
-            if (webView.url != url) {
-                webView.loadUrl(url)
-            }
-            return true
-        }
-
-        // Open Telegram deep links directly in the native Telegram app.
-        if (scheme == "tg" || host == "t.me" || host == "telegram.me") {
-            return openExternalApp(uri)
-        }
-
-        // Open HTTPS URLs (Antigravity Web, Google Drive, GitHub) in Chrome Custom Tabs.
-        if (scheme == "https" || scheme == "http") {
-            openCustomTab(uri)
-            return true
-        }
-
-        return openExternalApp(uri)
-    }
-
-    private fun openCustomTab(uri: Uri) {
         val darkParams = CustomTabColorSchemeParams.Builder()
             .setToolbarColor(ContextCompat.getColor(this, R.color.custom_tab_toolbar_dark))
             .setNavigationBarColor(ContextCompat.getColor(this, R.color.custom_tab_nav_dark))
             .build()
 
-        val customTabsIntent = CustomTabsIntent.Builder(customTabsSession)
+        val intent = CustomTabsIntent.Builder(customTabsSession)
             .setColorScheme(CustomTabsIntent.COLOR_SCHEME_DARK)
             .setDefaultColorSchemeParams(darkParams)
             .setUrlBarHidingEnabled(true)
             .setShowTitle(true)
             .setShareState(CustomTabsIntent.SHARE_STATE_ON)
+            .setInstantAppsEnabled(false)
             .build()
 
+        preferredBrowserPkg?.let { intent.intent.setPackage(it) }
+
         try {
-            customTabsIntent.launchUrl(this, uri)
+            intent.launchUrl(this, uri)
         } catch (_: ActivityNotFoundException) {
-            openExternalApp(uri)
+            openInBrowser(url)
         }
     }
 
-    private fun openExternalApp(uri: Uri): Boolean {
-        return try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
-            true
+    private fun openInBrowser(url: String) {
+        val uri = Uri.parse(url)
+        val viewIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            preferredBrowserPkg?.let { setPackage(it) }
+        }
+        try {
+            startActivity(viewIntent)
         } catch (_: ActivityNotFoundException) {
-            false
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(this, "ไม่พบเบราว์เซอร์ในเครื่อง", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
-    private fun warmupCustomTabs() {
-        val pkg = CustomTabsClient.getPackageName(this, null) ?: return
+    private fun warmupCustomTabs(url: String) {
+        val pkg = preferredBrowserPkg ?: return
         val connection = object : CustomTabsServiceConnection() {
             override fun onCustomTabsServiceConnected(
                 name: ComponentName,
@@ -249,7 +229,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 client.warmup(0L)
                 customTabsSession = client.newSession(null)?.also { session ->
-                    session.mayLaunchUrl(Uri.parse(ANTIGRAVITY_WEB_URL), null, null)
+                    session.mayLaunchUrl(Uri.parse(url), null, null)
                 }
             }
 
@@ -264,25 +244,22 @@ class MainActivity : AppCompatActivity() {
                 customTabsBound = true
             }
         } catch (_: SecurityException) {
-            // Ignore if restricted by device policy.
+            // Ignore if restricted.
         }
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        webView.saveState(outState)
+    private fun extractSafeAntigravityUrl(intent: Intent?): String {
+        val raw = intent?.dataString?.trim().orEmpty()
+        if (raw.startsWith("https://antigravity.google.com")) {
+            return raw
+        }
+        return ANTIGRAVITY_URL
     }
 
-    override fun onDestroy() {
-        if (customTabsBound && customTabsConnection != null) {
-            try {
-                unbindService(customTabsConnection!!)
-            } catch (_: IllegalArgumentException) {
-                // Already unbound.
-            }
-            customTabsBound = false
-        }
-        webView.destroy()
-        super.onDestroy()
+    private fun isOnline(): Boolean {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+        val net = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(net) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 }

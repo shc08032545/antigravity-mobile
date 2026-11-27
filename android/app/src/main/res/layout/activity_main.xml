@@ -1,26 +1,167 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root_container"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ag_surface_dark">
+    android:background="@color/ag_surface_dark"
+    android:fillViewport="true">
 
-    <WebView
-        android:id="@+id/web_view"
+    <LinearLayout
+        android:id="@+id/main_container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/ag_surface_dark" />
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="24dp">
 
-    <ProgressBar
-        android:id="@+id/progress_bar"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="match_parent"
-        android:layout_height="3dp"
-        android:layout_gravity="top"
-        android:indeterminate="false"
-        android:max="100"
-        android:progressTint="@color/ag_primary"
-        android:progressBackgroundTint="@android:color/transparent"
-        android:visibility="gone" />
+        <ImageView
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_marginTop="24dp"
+            android:contentDescription="@string/app_name"
+            android:src="@mipmap/ic_launcher_round" />
 
-</FrameLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Antigravity"
+            android:textColor="#F5F3EF"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_target_url"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="https://antigravity.google.com"
+            android:textColor="#9AA0A6"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tv_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@color/ag_surface_card"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp"
+            android:text="● พร้อมเปิดใช้งาน (Chrome Custom Tab)"
+            android:textColor="#38B2AC"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_open_antigravity"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="28dp"
+            android:text="🚀 เปิด Antigravity Web (เต็มจอ)"
+            android:textAllCaps="false"
+            android:textColor="#14110D"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/ag_primary"
+            app:cornerRadius="16dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_open_webview"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
+            android:text="📱 เปิดใน WebView ปรับจอมือถือ (ซูม / สลับจอ)"
+            android:textAllCaps="false"
+            android:textColor="#F5F3EF"
+            android:textSize="14sp"
+            app:cornerRadius="16dp"
+            app:strokeColor="#2E323C" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_open_chrome"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="🌐 เปิดใน Chrome"
+                android:textAllCaps="false"
+                android:textColor="#F5F3EF"
+                android:textSize="13sp"
+                app:backgroundTint="@color/ag_surface_card"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_open_studio"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="🎬 Studio PWA"
+                android:textAllCaps="false"
+                android:textColor="#F5F3EF"
+                android:textSize="13sp"
+                app:backgroundTint="@color/ag_surface_card"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@color/ag_surface_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="เปิด Antigravity อัตโนมัติเมื่อแตะแอป"
+                    android:textColor="#F5F3EF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="เปิดลิงก์ antigravity.google.com ตรงๆ ด้วยบัญชี Google ใน Chrome"
+                    android:textColor="#9AA0A6"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_auto_launch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_footer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:text="Antigravity Mobile v2.0.0 • ใช้ Chrome Custom Tabs เพื่อให้ Google Login / Passkey / อัปโหลดไฟล์ทำงานได้ครบ 100%"
+            android:textColor="#6E737D"
+            android:textSize="11sp" />
+
+    </LinearLayout>
+</ScrollView>
