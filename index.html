@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Antigravity Mobile Studio — เว็บแอปมือถือสำหรับเข้าถึง Antigravity Web, สตูดิโอหนังสั้น AI, Google Drive, GitHub และ Telegram Bridge" />
+  <meta name="theme-color" content="#0e1116" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Antigravity" />
+  <title>Antigravity Mobile Studio</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="./icon.svg" alt="Antigravity" />
+        <div>
+          <h1>Antigravity Mobile</h1>
+          <div class="brand-sub" id="status-sub">Studio Companion • PWA</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="icon-btn" id="btn-install-top" title="ติดตั้งลงหน้าจอ" style="display:none" aria-label="ติดตั้งแอป">＋</button>
+        <button class="icon-btn" id="btn-theme" title="สลับธีมสว่าง/มืด" aria-label="สลับธีม">◐</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- TAB 1: LAUNCH & PROMPT PAD -->
+      <section class="view active" id="view-home" aria-label="หน้าหลักและเขียนคำสั่ง">
+        <div class="launch-grid">
+          <a class="launch-card primary" id="link-agy-web" href="https://antigravity.google.com" target="_blank" rel="noopener">
+            <span class="launch-title">เปิด Antigravity Web ↗</span>
+            <span class="launch-meta">antigravity.google.com</span>
+          </a>
+          <a class="launch-card" id="link-tg-bot" href="https://t.me/TermuxAgyclibot" target="_blank" rel="noopener">
+            <span class="launch-title">Telegram Bridge ↗</span>
+            <span class="launch-meta">@TermuxAgyclibot</span>
+          </a>
+        </div>
+
+        <div class="section-label">
+          <span>เขียนคำสั่งด่วน (Prompt Pad)</span>
+          <button class="btn sm" id="btn-clear-prompt" type="button">ล้างข้อความ</button>
+        </div>
+
+        <div class="panel composer">
+          <textarea id="prompt-input" placeholder="พิมพ์คำสั่งที่ต้องการส่งให้ Antigravity หรือแตะแม่แบบด้านล่าง..."></textarea>
+          <div class="chips" id="template-chips"></div>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-copy-open" type="button">คัดลอก &amp; เปิด Antigravity</button>
+            <button class="btn grow" id="btn-send-tg" type="button">ส่งเข้า Telegram</button>
+          </div>
+        </div>
+
+        <div class="section-label">
+          <span>คำสั่งล่าสุดบนเครื่องนี้</span>
+          <button class="btn sm" id="btn-clear-history" type="button">ล้างประวัติ</button>
+        </div>
+        <div class="panel" id="history-panel"></div>
+      </section>
+
+      <!-- TAB 2: STUDIOS -->
+      <section class="view" id="view-studios" aria-label="สตูดิโอผลิตคอนเทนต์">
+        <div class="panel">
+          <div class="row" style="padding-top:0">
+            <div class="row-main">
+              <div class="row-title">Thai Short-Film Studio (15 ฉาก × 10 วิ)</div>
+              <div class="row-sub" id="ep-progress-text">ผลิตแล้ว 3 / 4 ตอน (75%)</div>
+            </div>
+            <a class="btn sm primary" href="https://shc08032545.github.io/shortfilm-dashboard/" target="_blank" rel="noopener">รวมทุกตอน ↗</a>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="ep-progress-fill" style="width:75%"></div></div>
+        </div>
+
+        <div class="section-label">
+          <span>รายการตอน (แตะป้ายสถานะเพื่อสลับได้)</span>
+        </div>
+        <div class="panel">
+          <div class="list" id="episode-list"></div>
+        </div>
+
+        <div class="section-label"><span>สตูดิโออื่น &amp; คำสั่งลัด</span></div>
+        <div class="panel">
+          <div class="list">
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">HyperFrames Studio</div>
+                <div class="row-sub">สารคดีสืบสวน Real-Footage-First + เสียงไทย 1-Pass</div>
+              </div>
+              <button class="btn sm" data-quick="/hyperframes" type="button">ใช้คำสั่ง</button>
+            </div>
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">Motion Infographic Affiliate</div>
+                <div class="row-sub">คลิปขายสินค้า 30 วิ (9:16) Storyboard 3 ฉาก + Thumbnail</div>
+              </div>
+              <button class="btn sm" data-quick="เริ่มทำคลิป Motion Infographic Affiliate 30 วิ โหมด NO VIDEO" type="button">ใช้คำสั่ง</button>
+            </div>
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">Google Drive — thai-shortfilm-studio</div>
+                <div class="row-sub">รวมไฟล์แพ็ก 6 ไฟล์ทุกตอนและ EPISODE_CHECKLIST</div>
+              </div>
+              <a class="btn sm" href="https://drive.google.com/drive/folders/1TZlFs9Xm-WFaql5vkyqUbdoEeTx5RwJj" target="_blank" rel="noopener">เปิด Drive ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: WORKSPACE (GITHUB & DRIVE) -->
+      <section class="view" id="view-workspace" aria-label="GitHub และ Google Drive">
+        <div class="section-label">
+          <span>Google Drive ทางลัด</span>
+        </div>
+        <div class="panel">
+          <div class="list">
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">โฟลเดอร์ thai-shortfilm-studio</div>
+                <div class="row-sub">EP 01–04 และ EPISODE_CHECKLIST.md</div>
+              </div>
+              <a class="btn sm" href="https://drive.google.com/drive/folders/1TZlFs9Xm-WFaql5vkyqUbdoEeTx5RwJj" target="_blank" rel="noopener">เปิด ↗</a>
+            </div>
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">โฟลเดอร์ test (APK Launcher)</div>
+                <div class="row-sub">Antigravity-Launcher-v1.0.0.apk และซอร์สโค้ด</div>
+              </div>
+              <a class="btn sm" href="https://drive.google.com/drive/folders/1615qvhpxBrEbQ7KqzUhTQF2yjIxolNEH" target="_blank" rel="noopener">เปิด ↗</a>
+            </div>
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">Google Drive หน้าหลัก</div>
+                <div class="row-sub">My Drive ทั้งหมด</div>
+              </div>
+              <a class="btn sm" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener">เปิด ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label">
+          <span>GitHub Repositories (shc08032545)</span>
+          <button class="btn sm" id="btn-refresh-gh" type="button">รีเฟรช</button>
+        </div>
+        <div class="panel">
+          <div class="list" id="repo-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & PWA INSTALL -->
+      <section class="view" id="view-settings" aria-label="ตั้งค่าและติดตั้งแอป">
+        <div class="section-label"><span>ติดตั้งลงหน้าจอมือถือ (PWA)</span></div>
+        <div class="panel">
+          <p class="row-sub" style="margin-top:0">
+            ติดตั้งเว็บแอปนี้ไว้บนหน้าจอมือถือเพื่อให้เปิดเต็มจอเหมือนแอป Native ได้ทั้ง Android และ iOS:
+          </p>
+          <div class="list">
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">Android (Chrome)</div>
+                <div class="row-sub">กดปุ่มติดตั้งด้านล่าง หรือเมนู ⋮ → Add to Home screen</div>
+              </div>
+              <button class="btn sm primary" id="btn-install" type="button">ติดตั้งแอป</button>
+            </div>
+            <div class="row">
+              <div class="row-main">
+                <div class="row-title">iPhone / iPad (Safari)</div>
+                <div class="row-sub">กดปุ่มแชร์ (Share) → เลือก “Add to Home Screen”</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-label"><span>เชื่อมต่อส่งตรงเข้า Telegram (เก็บเฉพาะในเครื่องนี้)</span></div>
+        <div class="panel">
+          <p class="row-sub" style="margin-top:0">
+            ทางเลือกเสริม: หากใส่ Bot Token และ Chat ID ที่นี่ (เก็บใน <code>localStorage</code> บนมือถือคุณเท่านั้น ไม่ส่งออกเซิร์ฟเวอร์อื่น) ปุ่ม <b>“ส่งเข้า Telegram”</b> จะยิงข้อความเข้าบอตให้ทันทีโดยไม่ต้องสลับแอป
+          </p>
+          <div class="field">
+            <label for="inp-bot-user">Telegram Bot Username</label>
+            <input id="inp-bot-user" type="text" placeholder="TermuxAgyclibot" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="inp-bot-token">Telegram Bot Token (Optional — เก็บในเครื่องเท่านั้น)</label>
+            <input id="inp-bot-token" type="password" placeholder="123456789:ABC..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="inp-chat-id">Telegram Chat ID</label>
+            <input id="inp-chat-id" type="text" placeholder="1234567890" autocomplete="off" />
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btn-save-tg" type="button">บันทึกการตั้งค่า</button>
+            <button class="btn" id="btn-test-tg" type="button">ทดสอบส่ง</button>
+            <button class="btn danger" id="btn-clear-tg" type="button">ล้าง Token</button>
+          </div>
+        </div>
+
+        <div class="section-label"><span>หน้าตาแอป</span></div>
+        <div class="panel">
+          <div class="row" style="padding:2px 0">
+            <div class="row-main">
+              <div class="row-title">โหมดสีสว่าง / มืด</div>
+              <div class="row-sub" id="theme-label">โหมดมืด (Obsidian)</div>
+            </div>
+            <button class="btn sm" id="btn-theme-settings" type="button">สลับธีม</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav" aria-label="แถบนำทางหลัก">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-view="home" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span>หน้าหลัก</span>
+      </button>
+      <button class="nav-btn" data-view="studios" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+        <span>สตูดิโอ</span>
+      </button>
+      <button class="nav-btn" data-view="workspace" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Drive / Git</span>
+      </button>
+      <button class="nav-btn" data-view="settings" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>ตั้งค่า</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
